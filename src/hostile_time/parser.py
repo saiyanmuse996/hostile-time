@@ -168,6 +168,13 @@ def _load_zone(name: str, whole: str) -> ZoneInfo:
         raise ParseError("UNKNOWN_ZONE", f"unknown IANA zone {name!r}", whole) from exc
 
 
+def _fmt_offset(off: timedelta) -> str:
+    total = int(off.total_seconds())
+    sign = "+" if total >= 0 else "-"
+    total = abs(total)
+    return f"{sign}{total // 3600:02d}:{total % 3600 // 60:02d}"
+
+
 def _attach_zone(wall: datetime, zone: ZoneInfo, zone_name: str, whole: str,
                  fold: int | None, on_gap: str, warnings: list) -> datetime:
     """Attach `zone` to a naive wall time, detecting DST gap and fold."""
@@ -198,8 +205,9 @@ def _attach_zone(wall: datetime, zone: ZoneInfo, zone_name: str, whole: str,
             raise ParseError(
                 "DST_FOLD",
                 f"{wall.isoformat()} happens twice in {zone_name} (fall-back fold): "
-                f"fold=0 is UTC{candidates[0].utcoffset()}, "
-                f"fold=1 is UTC{candidates[1].utcoffset()}; pass fold=0 or fold=1",
+                f"fold=0 offset {_fmt_offset(candidates[0].utcoffset())}, "
+                f"fold=1 offset {_fmt_offset(candidates[1].utcoffset())}; "
+                "pass fold=0 or fold=1",
                 whole,
             )
         return candidates[fold]
