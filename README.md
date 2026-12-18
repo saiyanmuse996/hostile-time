@@ -80,7 +80,7 @@ test pins it down.
 ## Tests
 
 `./run_tests.sh` — 26 boundary tests, no dependencies, runs in
-milliseconds. CI runs the same suite on Python 3.9–3.13.
+milliseconds.
 
 ## AI use disclosure
 
