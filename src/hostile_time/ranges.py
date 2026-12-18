@@ -104,7 +104,7 @@ def parse_duration(text: str) -> Duration:
         raise ParseError("BAD_DURATION", f"bad duration {text!r}", str(text)[:40])
     s = text.strip()
     m = _DURATION_RE.match(s)
-    if not m or s in ("P", "PT", "+P", "-P", "+PT", "-PT"):
+    if not m or s in ("P", "PT", "+P", "-P", "+PT", "-PT") or s.endswith("T"):
         raise ParseError("BAD_DURATION", f"not an ISO 8601 duration: {s!r}", s)
     values = {}
     fractional = []
@@ -146,7 +146,7 @@ class ParsedRange:
 
     @property
     def duration_seconds(self) -> float:
-        return (self.end.dt - self.start.dt).total_seconds()
+        return self.end.dt.timestamp() - self.start.dt.timestamp()
 
     @property
     def is_empty(self) -> bool:
@@ -154,14 +154,16 @@ class ParsedRange:
             self.start_inclusive and self.end_inclusive)
 
     def contains(self, instant: ParsedInstant) -> bool:
-        after = instant.dt > self.start.dt or (
-            instant.dt == self.start.dt and self.start_inclusive)
-        before = instant.dt < self.end.dt or (
-            instant.dt == self.end.dt and self.end_inclusive)
+        t = instant.dt.timestamp()
+        after = t > self.start.dt.timestamp() or (
+            t == self.start.dt.timestamp() and self.start_inclusive)
+        before = t < self.end.dt.timestamp() or (
+            t == self.end.dt.timestamp() and self.end_inclusive)
         return after and before
 
     def overlaps(self, other: "ParsedRange") -> bool:
-        return self.start.dt < other.end.dt and other.start.dt < self.end.dt
+        return (self.start.dt.timestamp() < other.end.dt.timestamp()
+                and other.start.dt.timestamp() < self.end.dt.timestamp())
 
     def to_dict(self) -> dict:
         return {
@@ -245,13 +247,13 @@ def parse_range(text: str, *, default_zone: str | None = None,
     else:
         start, end = instant(left), instant(right)
 
-    if end.dt < start.dt:
+    if end.dt.timestamp() < start.dt.timestamp():
         raise ParseError(
             "RANGE_REVERSED",
             f"end {end.dt.isoformat()} is before start {start.dt.isoformat()}",
             s,
         )
-    if end.dt == start.dt:
+    if end.dt.timestamp() == start.dt.timestamp():
         warnings.append("EMPTY_RANGE" if not (start_inc and end_inc)
                         else "SINGLE_INSTANT_RANGE")
     return ParsedRange(start, end, start_inc, end_inc, tuple(warnings))
